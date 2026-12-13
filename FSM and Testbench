@@ -1,0 +1,71 @@
+`timescale 1ps/1ps
+module fsm #(parameter WINDOW = 50)(
+input wire
+clk,
+input wire
+rst,
+// measurement window in clk cyclesinput wire
+compare_result,
+output wire [3:0] sel_A,
+output wire [3:0] sel_B,
+output wire
+count_en,
+output wire
+counter_clear,
+output wire
+write_en,
+output reg [5:0] bit_index = 6'd0,
+output reg [63:0] fingerprint = 64'd0,
+output wire
+done
+);
+localparam SELECT = 3'd0, COUNT = 3'd1, COMPARE = 3'd2,
+STORE = 3'd3, NEXT = 3'd4, DONE = 3'd5;
+reg [2:0] state = SELECT;
+reg [7:0] timer = 8'd0;
+// pair selection: A = 0..15, B = A + 1..4 (never equal to A) -> 64 different pairs
+assign sel_A = bit_index[3:0];
+assign sel_B = bit_index[3:0] + {2'b00, bit_index[5:4]} + 4'd1;
+// outputs depend only on the state
+assign counter_clear = (state == SELECT);
+assign count_en
+= (state == COUNT);
+assign write_en
+= (state == STORE);
+assign done
+= (state == DONE);
+always @(posedge clk) begin
+if (rst) begin
+state
+<= SELECT;
+timer
+<= 8'd0;
+bit_index <= 6'd0;
+fingerprint <= 64'd0;
+end else begin
+case (state)
+SELECT: begin
+timer <= 8'd0;
+state <= COUNT;
+end
+COUNT: begin
+timer <= timer + 8'd1;
+if (timer == WINDOW - 1) state <= COMPARE;end
+COMPARE: state <= STORE;
+STORE: begin
+fingerprint[bit_index] <= compare_result;
+state <= NEXT;
+end
+NEXT: begin
+if (bit_index == 6'd63) state <= DONE;
+else begin
+bit_index <= bit_index + 6'd1;
+state <= SELECT;
+end
+end
+DONE: state <= DONE;
+default: state <= SELECT;
+endcase
+end
+end
+endmodule
