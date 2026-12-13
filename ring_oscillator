@@ -1,0 +1,18 @@
+`timescale 1ps/1ps
+// 5-stage ring oscillator with enable (stage 1 is a NAND)
+module ro5 #(parameter DELAY = 100)(
+input wire enable,
+output wire out
+);
+wire w0, w1, w2, w3, w4;
+// initial values match enable = 0: w1=1, w2=0, w3=1, w4=0, w0=1
+reg w1_r;
+initial w1_r = 1'b1;
+always @(w0 or enable) w1_r <= #(DELAY) ~(w0 & enable);
+assign w1 = w1_r;
+not_gate #(DELAY, 1'b0) n2 (.a(w1), .y(w2));
+not_gate #(DELAY, 1'b1) n3 (.a(w2), .y(w3));
+not_gate #(DELAY, 1'b0) n4 (.a(w3), .y(w4));
+not_gate #(DELAY, 1'b1) n5 (.a(w4), .y(w0));
+assign out = w0;
+endmodule
